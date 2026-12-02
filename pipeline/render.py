@@ -161,8 +161,11 @@ def draw_graphic(img, k, g, t, brand, lang):
 def draw_title(frame_rgb, k, title, t, brand, lang, seg, prev_mask):
     tc = brand["titles"]
     H, W = frame_rgb.shape[:2]
-    mask = seg.person(frame_rgb)
-    if prev_mask is not None: mask = 0.5 * mask + 0.5 * prev_mask
+    if seg is not None:
+        mask = seg.person(frame_rgb)
+        if prev_mask is not None: mask = 0.5 * mask + 0.5 * prev_mask
+    else:  # behind_head off: title sits on top of the frame, no cut-out
+        mask = np.zeros((H, W), np.float32)
     a = min(ease_out(t / 0.3), ease_out((title["end"] - t) / 0.3))
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
     small, big = title[lang]
@@ -176,7 +179,7 @@ def draw_title(frame_rgb, k, title, t, brand, lang, seg, prev_mask):
     # big word sits behind the head; small line above it in brand colour
     col = mask[:, int(W * 0.35):int(W * 0.65)].max(axis=1)
     rows = np.where(col > 0.5)[0]
-    head_top = rows[0] if len(rows) else 300 * k
+    head_top = rows[0] if len(rows) else title.get("top_y", 330) * k
     bb = d.textbbox((0, 0), big, font=fb); cap_h = bb[3] - bb[1]
     if title.get("_yb") is None: title["_yb"] = max(190 * k, head_top + 0.5 * cap_h - bb[3])
     yb = title["_yb"]
@@ -276,7 +279,7 @@ def main(work, brand_dir, lang, out, preview=False):
                 if len(bb) == W * H * 3: b["last"] = np.frombuffer(bb, np.uint8).reshape(H, W, 3)
                 fr = b["last"]
         last = fr.copy()
-        if seg is not None and t < title["end"]:
+        if t < title["end"]:
             img, prev_mask = draw_title(fr, k, title, t, brand, lang, seg, prev_mask)
         else:
             img = Image.fromarray(fr).convert("RGBA")
