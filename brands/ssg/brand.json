@@ -1,7 +1,6 @@
 {
   "id": "ssg",
   "name": "Simon Sutton George",
-  "status": "DRAFT: colours taken from Simon's red-ring portrait and contactsimon.com, not yet confirmed by Simon",
   "colors": {"red": "#EA0808", "black": "#0E0E0E", "grey": "#4A4D54", "white": "#FFFFFF"},
   "captions": {"font": "Montserrat", "weight": "Black", "base_color": "#FFFFFF", "highlight_color": "#FF3B3B", "outline_color": "#000000"},
   "titles": {"font": "Outfit", "weight": "ExtraBold", "color": "#FF3B3B", "behind_head": true},
