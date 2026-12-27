@@ -12,18 +12,18 @@
     "font": "Montserrat",
     "weight": "Black",
     "base_color": "#FFFFFF",
-    "highlight_color": "#FFBF31",
+    "highlight_color": "#72D4F5",
     "outline_color": "#000000"
   },
   "titles": {
     "font": "Oswald",
     "weight": "Bold",
-    "color": "#FFBF31",
+    "color": "#72D4F5",
     "behind_head": true
   },
   "graphics": {
     "panel_color": "#286181",
-    "accent_color": "#FFBF31",
+    "accent_color": "#72D4F5",
     "secondary_color": "#72D4F5",
     "text_color": "#FFFFFF"
   },
@@ -54,7 +54,7 @@
     "bg": "#286181",
     "wipe": [
       "#72D4F5",
-      "#FFBF31",
+      "#FFFFFF",
       "#286181"
     ]
   },

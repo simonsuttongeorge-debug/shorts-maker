@@ -18,7 +18,7 @@ shorts to draw the captions and the title behind the head.
 
 ## Brands
 `brands/<id>/brand.json` holds colours, fonts, logo files, end card text, motion style and Blotato account IDs.
-Motion styles: `luxe` (TPG: black, thin gold rules), `coastal` (LT: rounded, bouncy), `bold` (SSG: red slab reveals).
+Motion styles: `luxe` (TPG: black, thin gold rules), `coastal` (LT: rounded, bouncy, blue and white text; yellow only in the logo), `bold` (SSG: red slab reveals).
 Private brand files, such as the SSG portrait, are not kept here: they are read from `/mnt/project-files/brands/<id>/`.
 
 Fonts are from Google Fonts (SIL Open Font License). HyperFrames is Apache 2.0. GSAP uses its own free licence.
