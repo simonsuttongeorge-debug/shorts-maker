@@ -56,7 +56,7 @@ def main(work, lang, out, preview=False):
     items = []
     for g in plan.get("motion", []):
         t0, t1 = when(g, words, dur, motion.DUR[g["type"]])
-        if t1 - t0 < 1.2: sys.exit(f"{g['type']} at {t0:.1f}s is on screen for only {t1 - t0:.1f}s: give it at least 1.2s")
+        if t1 - t0 < 1.2 and g["type"] != "wipe": sys.exit(f"{g['type']} at {t0:.1f}s is on screen for only {t1 - t0:.1f}s: give it at least 1.2s")
         g = {k: v for k, v in g.items() if k not in ("at", "at_word", "until", "until_word", "lead", "hold")} | {"t": t0, "dur": t1 - t0}
         if "item_at_word" in g: g["item_at"] = [round(words[i]["s"] - t0, 2) for i in g.pop("item_at_word")]
         items.append(g)

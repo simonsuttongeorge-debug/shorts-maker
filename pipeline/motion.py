@@ -15,6 +15,7 @@ Graphic types (text may be a string or {"en": ..., "es": ...}):
   figures  {title, sub, rows:[{label, value, suffix}], item_at:[secs]}  a place and its numbers, each rolling in as it is said
   chapter  {number, title}                    full-screen section break (long form)
   cta      {title, sub, icon}                 subscribe / contact prompt
+  wipe     {}                                  brand colours sweep across to hide a cut between two recordings (centre it on the cut)
   endcard  {lines:[...], url}                 full-screen sign-off with logo
 stat, list, bars and figures also take "layout": "split" in long form (face on the left, graphic on the right).
 Any card takes "y": px from the top, to move it clear of a face; long-form cards take "side": left|right.
@@ -27,8 +28,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..
 FONT_FILES = {"Montserrat": "Montserrat%5Bwght%5D.ttf", "Oswald": "Oswald%5Bwght%5D.ttf",
               "Outfit": "Outfit%5Bwght%5D.ttf", "Limelight": "Limelight-Regular.ttf"}
 SHARED = "/mnt/project-files/brands"      # private brand files that must not go in the public repo
-DUR = {"title": 3.5, "lower": 4.5, "place": 3.5, "callout": 2.8, "stat": 4, "list": 6, "bars": 5, "figures": 8, "chapter": 2.4, "cta": 4, "endcard": 3}
-FULL = {"chapter", "endcard"}
+DUR = {"title": 3.5, "lower": 4.5, "place": 3.5, "callout": 2.8, "stat": 4, "list": 6, "bars": 5, "figures": 8, "chapter": 2.4, "cta": 4, "endcard": 3, "wipe": 1.4}
+FULL = {"chapter", "endcard", "wipe"}
 SPLIT_W = 1075        # long form only: "layout": "split" gives the graphic this much of the right-hand side
 SPLIT_TYPES = {"stat", "list", "bars", "figures"}
 
@@ -191,6 +192,7 @@ def build(k, g):
                      f'<div class="track" style="height:{bh}px;margin-top:8px"><div class="fill" style="width:{pc:.2f}%"></div></div></div>')
         return card(k, head(k, t(g["title"]), (58 if wide else 68) * big, maxw) + rows, bw, box, "42px 55px 50px 55px", split)
     wipes = "".join(f'<div class="wipe" style="background:{c}"></div>' for c in k.m["wipe"])
+    if ty == "wipe": return wipes
     if ty == "chapter":
         px, maxw = (150, 1500) if wide else (150, 900)
         lines = k.wrap(t(g["title"]), px, maxw); num = g.get("number")
@@ -206,7 +208,7 @@ def build(k, g):
 
 ANIM = r"""
 const G=%(g)s, D=G.dur, st=G.style, q=s=>gsap.utils.toArray(s), tl=gsap.timeline({paused:true});
-const full=G.type==='chapter'||G.type==='endcard';
+const full=['chapter','endcard','wipe'].includes(G.type);
 const E={luxe:'power3.inOut',coastal:'back.out(1.7)',bold:'expo.out'}[st];
 let t0=0;
 gsap.set('.slab',{scaleX:0});
@@ -244,7 +246,8 @@ q('.item').forEach((e,i)=>{const at=Math.max(t0+.2,(G.item_at||[])[i]??t0+.35+i*
 q('.bar').forEach((e,i)=>{tl.fromTo(e,{opacity:0},{opacity:1,duration:.25},t0+.2+i*.18);
   tl.fromTo(e.querySelector('.fill'),{scaleX:0},{scaleX:1,duration:.9,ease:'power3.out'},t0+.25+i*.18);});
 q('.rule').forEach(e=>tl.fromTo(e,{scaleX:0},{scaleX:1,duration:.6,ease:'power3.out'},t0+.25));
-if(G.type==='chapter'){tl.to('.full',{opacity:0,y:-40,duration:.25,ease:'power2.in'},D-.6);
+if(G.type==='wipe')tl.to(q('.wipe').reverse(),{xPercent:130,duration:.5,ease:'power4.in',stagger:.05},D-.62);
+else if(G.type==='chapter'){tl.to('.full',{opacity:0,y:-40,duration:.25,ease:'power2.in'},D-.6);
   tl.to(q('.wipe').reverse(),{xPercent:130,duration:.5,ease:'power4.in',stagger:.05},D-.62);}
 else if(G.split){tl.to('.split',{xPercent:100,duration:.6,ease:'power4.inOut'},D-.6);}
 else if(!full){
