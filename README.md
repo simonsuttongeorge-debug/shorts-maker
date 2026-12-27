@@ -6,7 +6,7 @@ Edits Simon's talking-head footage into branded videos: vertical shorts (1080x19
 ## Pipeline
 1. `setup.sh` - Python deps, motion graphics engine (HyperFrames + GSAP, Node 22+), segmentation model
 2. `pipeline/new_job.py work --brand tpg|lt|ssg --format short|long clip.mov` - refuses to start without both answers
-3. `pipeline/transcribe.py work/audio.wav small.en` - word timings -> `words.json` (downloads the model from Hugging Face)
+3. `pipeline/transcribe.py work/audio.wav small.en` - word timings -> `words.json` (uses the copy in the project files if there is one, otherwise downloads it: allow huggingface.co and us.aws.cdn.hf.co)
 4. write `work/edit.json`, then `pipeline/cut.py work/src.mp4 work/edit.json work` -> `cut.mp4` + `timeline.json`
 5. write `work/plan.json`: see the docstrings in `pipeline/compose.py` (timing) and `pipeline/motion.py` (graphic types)
 6. `pipeline/look.py items.json brands/<id> long|short en sheet.jpg --bg frame.jpg` - fast stills of the graphics
