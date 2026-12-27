@@ -12,10 +12,11 @@ Graphic types (text may be a string or {"en": ..., "es": ...}):
   stat     {value:"5,112", prefix, suffix, title, sub}   rolling number
   list     {title, items:[...], item_at:[secs from start]}  ticks on as each point is said
   bars     {title, bars:[{label, value, show}]}   simple comparison
+  figures  {title, sub, rows:[{label, value, suffix}], item_at:[secs]}  a place and its numbers, each rolling in as it is said
   chapter  {number, title}                    full-screen section break (long form)
   cta      {title, sub, icon}                 subscribe / contact prompt
   endcard  {lines:[...], url}                 full-screen sign-off with logo
-stat, list and bars also take "layout": "split" in long form (face on the left, graphic on the right).
+stat, list, bars and figures also take "layout": "split" in long form (face on the left, graphic on the right).
 Any card takes "y": px from the top, to move it clear of a face; long-form cards take "side": left|right.
 """
 import hashlib, html, json, os, shutil, subprocess, sys
@@ -26,10 +27,10 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..
 FONT_FILES = {"Montserrat": "Montserrat%5Bwght%5D.ttf", "Oswald": "Oswald%5Bwght%5D.ttf",
               "Outfit": "Outfit%5Bwght%5D.ttf", "Limelight": "Limelight-Regular.ttf"}
 SHARED = "/mnt/project-files/brands"      # private brand files that must not go in the public repo
-DUR = {"title": 3.5, "lower": 4.5, "place": 3.5, "callout": 2.8, "stat": 4, "list": 6, "bars": 5, "chapter": 2.4, "cta": 4, "endcard": 3}
+DUR = {"title": 3.5, "lower": 4.5, "place": 3.5, "callout": 2.8, "stat": 4, "list": 6, "bars": 5, "figures": 8, "chapter": 2.4, "cta": 4, "endcard": 3}
 FULL = {"chapter", "endcard"}
 SPLIT_W = 1075        # long form only: "layout": "split" gives the graphic this much of the right-hand side
-SPLIT_TYPES = {"stat", "list", "bars"}
+SPLIT_TYPES = {"stat", "list", "bars", "figures"}
 
 S = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"'
 ICONS = {
@@ -128,7 +129,7 @@ def build(k, g):
     if wide and side == "right" and ty in ("lower", "place", "callout", "title", "cta") and g.get("side"): low = "right:96px;bottom:236px"
     box = (f"{side}:96px;top:50%;transform:translateY(-54%)" if wide else "left:70px;top:230px")
     split = g.get("layout") == "split"
-    if split and not (wide and ty in SPLIT_TYPES): raise SystemExit("split layout is for stat, list and bars in long form only")
+    if split and not (wide and ty in SPLIT_TYPES): raise SystemExit("split layout is for stat, list, bars and figures in long form only")
     bw = SPLIT_W if split else 700 if wide else 940
     big = 1.45 if split else 1; pads = 200 if split else 110
     if "y" in g: low = box = ("right" if wide and side == "right" and (ty in SPLIT_TYPES or g.get("side")) else "left") + f":{96 if wide else 70}px;top:{g['y']}px"
@@ -167,6 +168,19 @@ def build(k, g):
             rows += (f'<div class="row item" data-i="{n}" style="gap:24px;margin-top:{round(22 * big)}px">{icon("check", ip).replace(" pop", "")}'
                      + f'<div class="sub" style="color:var(--text);font-size:{k.fit(t(it), px, maxw - ip - 24, False)}px">{esc(t(it))}</div></div>')
         return card(k, head(k, t(g["title"]), (62 if wide else 72) * big, maxw) + rows, bw, box, "42px 55px 48px 55px", split)
+    if ty == "figures":
+        maxw = bw - pads; hp = (76 if wide else 84) * big; rows = ""
+        for r in g["rows"]:
+            val, suf = str(t(r["value"])), t(r.get("suffix", "")); px = (112 if wide else 124) * big; spx = 0.36
+            need = k.width("0", px, True) * len(val) * 1.08 + k.width(suf, px * spx, True) + 30
+            px = round(px * min(1, maxw / need), 1)
+            rows += (f'<div style="margin-top:{round(20 * big)}px;padding-top:{round(18 * big)}px;border-top:3px solid var(--accent)">'
+                     f'<div class="sub" style="font-size:{k.fit(t(r["label"]), (32 if wide else 36) * big, maxw, False)}px">{esc(t(r["label"]))}</div>'
+                     f'<div class="num item" style="font-size:{px}px;color:var(--text)">{digits(val)}'
+                     + (f'<div class="fixed" style="font-size:{spx}em;align-self:flex-end;margin:0 0 .5em .3em;line-height:1.15;color:var(--accent2)">{esc(suf)}</div>' if suf else "")
+                     + "</div></div>")
+        return card(k, head(k, t(g["title"]), hp, maxw) + sub(k, t(g.get("sub", "")), (30 if wide else 34) * big, maxw, "color:var(--text);opacity:.85") + rows,
+                    bw, box, "38px 55px 34px 55px", split)
     if ty == "bars":
         maxw = bw - pads; top = max(b["value"] for b in g["bars"]); rows = ""
         lp, bh = [round(x * big) for x in ((32, 40) if wide else (38, 46))]
@@ -225,7 +239,8 @@ if(q('.nx').length){tl.fromTo('.nx',{opacity:0},{opacity:1,duration:.2},t0);
   q('.roll').forEach((e,i)=>tl.fromTo(e,{y:0},{y:(-1.15*+e.dataset.n)+'em',duration:1.15+i*.12,ease:'power3.out'},t0));}
 q('.item').forEach((e,i)=>{const at=Math.max(t0+.2,(G.item_at||[])[i]??t0+.35+i*.45);
   tl.fromTo(e,{opacity:0,x:-50},{opacity:1,x:0,duration:.45,ease:E},at);
-  tl.fromTo(e.querySelector('.ico'),{scale:0},{scale:1,duration:.45,ease:'back.out(2.4)'},at+.08);});
+  e.querySelectorAll('.roll').forEach((r,j)=>tl.fromTo(r,{y:0},{y:(-1.15*+r.dataset.n)+'em',duration:1+j*.12,ease:'power3.out'},at));
+  if(e.querySelector('.ico'))tl.fromTo(e.querySelector('.ico'),{scale:0},{scale:1,duration:.45,ease:'back.out(2.4)'},at+.08);});
 q('.bar').forEach((e,i)=>{tl.fromTo(e,{opacity:0},{opacity:1,duration:.25},t0+.2+i*.18);
   tl.fromTo(e.querySelector('.fill'),{scaleX:0},{scaleX:1,duration:.9,ease:'power3.out'},t0+.25+i*.18);});
 q('.rule').forEach(e=>tl.fromTo(e,{scaleX:0},{scaleX:1,duration:.6,ease:'power3.out'},t0+.25));
