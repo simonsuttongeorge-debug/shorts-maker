@@ -1,0 +1,13 @@
+{
+  "id": "ssg",
+  "name": "Simon Sutton George",
+  "status": "DRAFT: colours taken from Simon's red-ring portrait and contactsimon.com, not yet confirmed by Simon",
+  "colors": {"red": "#EA0808", "black": "#0E0E0E", "grey": "#4A4D54", "white": "#FFFFFF"},
+  "captions": {"font": "Montserrat", "weight": "Black", "base_color": "#FFFFFF", "highlight_color": "#FF3B3B", "outline_color": "#000000"},
+  "titles": {"font": "Outfit", "weight": "ExtraBold", "color": "#FF3B3B", "behind_head": true},
+  "graphics": {"panel_color": "#0E0E0E", "accent_color": "#EA0808", "text_color": "#FFFFFF"},
+  "motion": {"style": "bold", "head_font": "Outfit", "head_weight": 800, "body_font": "Outfit", "bg": "#0E0E0E", "wipe": ["#EA0808", "#FFFFFF", "#0E0E0E"]},
+  "logo": {"portrait": "portrait_circle.png"},
+  "endcard": {"dur": 3.0, "en": ["Simon", "Sutton George"], "es": ["Simon", "Sutton George"], "url": "contactsimon.com"},
+  "blotato": null
+}

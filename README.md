@@ -1,19 +1,24 @@
 # shorts-maker
 
-Turns a raw vertical talking-head clip into a branded short (9:16, 1080x1920) with
-pause/retake cuts, word-by-word captions, a title behind the speaker's head, simple
-motion graphics, optional b-roll, an end card, and English + Spanish caption versions.
+Edits Simon's talking-head footage into branded videos: vertical shorts (1080x1920) and long form
+(1920x1080), for `tpg` (Tenerife Property Group), `lt` (Local Tenerife) and `ssg` (Simon Sutton George).
 
 ## Pipeline
-1. `setup.sh` - install deps, fetch the segmentation model
-2. `pipeline/transcribe.py audio.wav small.en` - word timings -> `words.json`
-3. `pipeline/cut.py src.mp4 edit.json out/` - keeps `segments`, loudness-normalises, writes `cut.mp4` + `timeline.json`
-4. write `out/plan.json` (title, phrases with Spanish text, graphics, b-roll, end card) - see `examples_plan.json`
-5. `pipeline/render.py out brands/<id> en|es out.mp4 [--preview]`
-6. `pipeline/sheet.py video.mp4 sheet.jpg 1,5,10` - contact sheet for checking frames
+1. `setup.sh` - Python deps, motion graphics engine (HyperFrames + GSAP, Node 22+), segmentation model
+2. `pipeline/new_job.py work --brand tpg|lt|ssg --format short|long clip.mov` - refuses to start without both answers
+3. `pipeline/transcribe.py work/audio.wav small.en` - word timings -> `words.json` (downloads the model from Hugging Face)
+4. write `work/edit.json`, then `pipeline/cut.py work/src.mp4 work/edit.json work` -> `cut.mp4` + `timeline.json`
+5. write `work/plan.json`: see the docstrings in `pipeline/compose.py` (timing) and `pipeline/motion.py` (graphic types)
+6. `pipeline/look.py items.json brands/<id> long|short en sheet.jpg --bg frame.jpg` - fast stills of the graphics
+7. `pipeline/compose.py work en out.mp4 [--preview]` - captions, b-roll, motion graphics, end card
+8. `pipeline/sheet.py` - contact sheet for checking shorts
+
+`pipeline/render.py` still works alone for the older plans with `graphics` (pin, chip); compose.py calls it for
+shorts to draw the captions and the title behind the head.
 
 ## Brands
-`brands/<id>/brand.json` holds colours, fonts, logo files and Blotato account IDs.
-Current: `tpg` (Tenerife Property Group), `lt` (Local Tenerife).
+`brands/<id>/brand.json` holds colours, fonts, logo files, end card text, motion style and Blotato account IDs.
+Motion styles: `luxe` (TPG: black, thin gold rules), `coastal` (LT: rounded, bouncy), `bold` (SSG: red slab reveals).
+Private brand files, such as the SSG portrait, are not kept here: they are read from `/mnt/project-files/brands/<id>/`.
 
-Fonts are from Google Fonts (SIL Open Font License).
+Fonts are from Google Fonts (SIL Open Font License). HyperFrames is Apache 2.0. GSAP uses its own free licence.

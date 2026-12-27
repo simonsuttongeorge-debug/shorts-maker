@@ -66,5 +66,17 @@
       "en Tenerife?"
     ],
     "url": "tenerifepropertygroup.com"
+  },
+  "motion": {
+    "style": "luxe",
+    "head_font": "Limelight",
+    "head_weight": 400,
+    "body_font": "Montserrat",
+    "bg": "#0B0B0B",
+    "wipe": [
+      "#CBB26A",
+      "#333333",
+      "#0B0B0B"
+    ]
   }
 }

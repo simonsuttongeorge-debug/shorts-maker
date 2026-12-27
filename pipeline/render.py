@@ -13,7 +13,7 @@ sys.path.insert(0, HERE)
 
 def font(name, size, weight=None):
     path = {"Montserrat": "Montserrat%5Bwght%5D.ttf", "Oswald": "Oswald%5Bwght%5D.ttf",
-            "Limelight": "Limelight-Regular.ttf"}[name]
+            "Limelight": "Limelight-Regular.ttf", "Outfit": "Outfit%5Bwght%5D.ttf"}[name]
     f = ImageFont.truetype(os.path.join(FONTS, path), int(size))
     if weight:
         try: f.set_variation_by_axes([weight])
@@ -222,7 +222,8 @@ def endcard(last_rgb, k, ec, brand, lang, brand_dir, t_rel):
         img = Image.blend(Image.fromarray(last_rgb).convert("RGBA"), img, a)
     return img
 
-def main(work, brand_dir, lang, out, preview=False):
+def main(work, brand_dir, lang, out, preview=False, hold_end=False):
+    """hold_end: freeze the last frame instead of drawing the end card (compose.py lays the animated one on top)."""
     tl = json.load(open(os.path.join(work, "timeline.json")))
     plan = json.load(open(os.path.join(work, "plan.json")))
     brand = json.load(open(os.path.join(brand_dir, "brand.json")))
@@ -231,12 +232,12 @@ def main(work, brand_dir, lang, out, preview=False):
     words = tl["words"]
     caps = build_captions(tl, plan, lang)
     gfx = []
-    for g in plan["graphics"]:
+    for g in plan.get("graphics", []):
         t0 = words[g["at_word"]]["s"]
         t1 = words[g["until_word"]]["e"] + g.get("hold", 0.6)
         gfx.append({**g, "t0": t0, "t1": min(t1, tl["duration"])})
-    title = plan["title"]
-    ec = plan["endcard"]
+    title = plan.get("title") or {"end": 0, "behind_head": False}
+    ec = {**brand.get("endcard", {}), **(plan.get("endcard") or {})}
     dur = tl["duration"]; total = dur + ec["dur"]
     segs = tl["segments"]
     zooms = [1.0 if i % 2 == 0 else plan.get("punch_in", 1.08) for i in range(len(segs))]
@@ -247,7 +248,7 @@ def main(work, brand_dir, lang, out, preview=False):
                            "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
     wr = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps),
                            "-i", "-", "-i", os.path.join(work, "cut.mp4"), "-map", "0:v", "-map", "1:a",
-                           "-c:v", "libx264", "-preset", "veryfast", "-crf", "23" if preview else "18", "-pix_fmt", "yuv420p",
+                           "-c:v", "libx264", "-preset", "veryfast", "-crf", "23" if preview else "14" if hold_end else "18", "-pix_fmt", "yuv420p",
                            "-c:a", "aac", "-b:a", "192k", "-af", "apad", "-t", f"{total:.3f}", "-movflags", "+faststart", out],
                           stdin=subprocess.PIPE)
     brolls = []
@@ -290,6 +291,7 @@ def main(work, brand_dir, lang, out, preview=False):
         wr.stdin.write(img.convert("RGB").tobytes()); n += 1
     # end card
     for j in range(int(ec["dur"] * fps)):
+        if hold_end: wr.stdin.write(last.tobytes()); continue
         img = endcard(last, k, ec, brand, lang, brand_dir, j / fps)
         wr.stdin.write(img.convert("RGB").tobytes())
     wr.stdin.close(); wr.wait(); rd.wait()

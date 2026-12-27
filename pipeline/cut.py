@@ -1,7 +1,7 @@
 """Cut a clip down to the kept segments and remap word timings onto the new timeline.
 
 Usage: python cut.py src.mp4 edit.json out_dir
-edit.json needs "segments": [[start,end],...] in source seconds and "words": [{w,s,e}] in source seconds.
+edit.json may set "punch" (e.g. 1.06) with "size": [w, h] for long form. It needs "segments": [[start,end],...] in source seconds and "words": [{w,s,e}] in source seconds.
 Writes out_dir/cut.mp4 (1080x1920, loudness-normalised) and out_dir/timeline.json (words in output seconds).
 """
 import json, subprocess, sys, os
@@ -18,7 +18,10 @@ def main(src, edit_path, out):
     for i, (s, e) in enumerate(segs):
         d = e - s
         f = os.path.join(tmp, f"s{i:03d}.mp4")
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{s:.3f}", "-i", src, "-t", f"{d:.3f}",
+        # long form: "punch": 1.06 in edit.json zooms every other piece slightly to hide the jump cuts
+        z = ed.get("punch", 1) if i % 2 else 1
+        vf = ["-vf", f"crop=trunc(iw/{z}/2)*2:trunc(ih/{z}/2)*2:(iw-ow)/2:(ih-oh)*0.35,scale={ed['size'][0]}:{ed['size'][1]}"] if z != 1 else []
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{s:.3f}", "-i", src, "-t", f"{d:.3f}", *vf,
                         "-af", f"afade=t=in:d=0.02,afade=t=out:st={max(d-0.03,0):.3f}:d=0.03",
                         "-r", "30", "-frames:v", str(round(d * 30)), "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
                         "-c:a", "pcm_s16le", "-ar", "48000", f.replace(".mp4", ".mov")], check=True)

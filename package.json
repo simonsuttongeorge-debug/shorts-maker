@@ -1,0 +1,1 @@
+{"name": "shorts-maker", "private": true, "description": "Motion graphics engine for the video editor", "dependencies": {"gsap": "^3.13.0", "hyperframes": "0.10.78"}}

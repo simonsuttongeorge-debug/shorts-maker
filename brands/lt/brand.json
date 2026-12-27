@@ -45,5 +45,29 @@
       "personal_only": true,
       "note": "confirm with Simon whether LT shorts go to his personal LinkedIn"
     }
+  },
+  "motion": {
+    "style": "coastal",
+    "head_font": "Oswald",
+    "head_weight": 700,
+    "body_font": "Montserrat",
+    "bg": "#286181",
+    "wipe": [
+      "#72D4F5",
+      "#FFBF31",
+      "#286181"
+    ]
+  },
+  "endcard": {
+    "dur": 3.0,
+    "en": [
+      "More local secrets",
+      "every week"
+    ],
+    "es": [
+      "Más secretos locales",
+      "cada semana"
+    ],
+    "url": "localtenerife.com"
   }
 }

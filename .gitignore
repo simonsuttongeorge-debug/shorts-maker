@@ -4,3 +4,5 @@ __pycache__/
 *.mov
 work/
 preview_*.png
+node_modules/
+fonts/static/

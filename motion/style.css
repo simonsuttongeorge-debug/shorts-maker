@@ -1,0 +1,35 @@
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:transparent;overflow:hidden}
+#root{position:relative;overflow:hidden}
+.scene{position:absolute;inset:0}
+.card{position:absolute;color:var(--text)}
+.panel{position:absolute;inset:0;background:var(--panel)}
+.body{position:relative}
+.mask{overflow:hidden;padding:6px 0 18px;margin:-6px 0 -18px}
+.head{font-family:Head;font-weight:var(--hw);line-height:1.12;white-space:nowrap}
+.sub{font-family:Body;font-weight:700;line-height:1.25;color:var(--accent2);white-space:nowrap}
+.row{display:flex;align-items:center}
+.ico{flex:none;display:grid;place-items:center;color:var(--accent)}
+.ico svg{width:100%;height:100%;display:block}
+.line{position:absolute;background:var(--accent)}
+.slab{position:absolute;inset:0;background:var(--accent)}
+.num{display:flex;font-family:Head;font-weight:var(--hw);line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dg{height:1.15em;overflow:hidden}
+.dg>span{display:block}
+.dg i{display:block;font-style:normal;height:1.15em;text-align:center}
+.track{position:relative;border-radius:var(--r2);background:rgba(255,255,255,.14);overflow:hidden}
+.fill{position:absolute;inset:0;background:var(--accent);transform-origin:left center}
+.full{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--text)}
+.wipe{position:absolute;inset:-2% -20%}
+/* luxe (TPG): square, black, thin gold rules */
+.luxe .panel{border:0;opacity:.93}
+/* coastal (LT): rounded, colourful, bouncy */
+.coastal .panel{border-radius:var(--r)}
+.coastal .ico{background:var(--accent);color:var(--panel);border-radius:50%}
+.coastal .ico svg,.bold .ico svg{width:62%;height:62%}
+/* bold (SSG): hard edges, red slab reveals */
+.bold .ico{background:var(--accent);color:#fff}
+/* split screen: the footage slides over and the graphic gets its own half */
+.split{right:0;top:0;height:100%;display:flex;flex-direction:column;justify-content:center}
+.split .panel{border-radius:0 !important;opacity:1 !important}
+.split .edge{position:absolute;left:0;top:0;bottom:0;width:10px;background:var(--accent)}
