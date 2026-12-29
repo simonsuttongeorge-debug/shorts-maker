@@ -17,10 +17,10 @@ def main(work, src=None):
     if not os.path.exists(os.path.join(d, "ending.json")): sys.exit(f"no standard ending saved for {job['brand']}")
     end = json.load(open(os.path.join(d, "ending.json"))); cut = os.path.join(work, "cut.mp4"); tmp = os.path.join(work, "_with_ending.mp4")
     t0 = round(tl["duration"] * 30) / 30; W, H = job["size"]
-    n = "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo"
+    n = "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000:async=1:first_pts=0,aformat=channel_layouts=stereo"
     v = f"fps=30,scale={W}:{H},format=yuv420p,setsar=1"
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", cut, "-i", os.path.join(d, "ending.mp4"), "-filter_complex",
-        f"[0:v]{v},trim=duration={t0},setpts=PTS-STARTPTS[v0];[0:a]{n},apad,atrim=duration={t0}[a0];[1:v]{v}[v1];[1:a]aresample=48000,aformat=channel_layouts=stereo[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]",
+        f"[0:v]{v},trim=duration={t0},setpts=PTS-STARTPTS[v0];[0:a]{n},apad,atrim=duration={t0}[a0];[1:v]{v}[v1];[1:a]aresample=48000:async=1:first_pts=0,aformat=channel_layouts=stereo[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]",
         "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-c:a", "aac", "-b:a", "192k", tmp], check=True)
     os.replace(tmp, cut); up = lambda o, ks: {k: round(x + t0, 3) if k in ks else x for k, x in o.items()}
     plan.setdefault("breaks", []).append(len(tl["words"]) - 1)      # never join a caption across the cut

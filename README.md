@@ -11,6 +11,7 @@ Edits Simon's talking-head footage into branded videos: vertical shorts (1080x19
 5. write `work/plan.json`: see the docstrings in `pipeline/compose.py` (timing) and `pipeline/motion.py` (graphic types)
 6. `pipeline/look.py items.json brands/<id> long|short en sheet.jpg --bg frame.jpg` - fast stills of the graphics
 7. `pipeline/compose.py work en out.mp4 [--preview]` - captions, b-roll, motion graphics, end card
+   It ends with `pipeline/check_sync.py`, which fails if the soundtrack has gaps: phones play across them, so lip sync drifts
 8. `pipeline/sheet.py` - contact sheet for checking shorts
 
 `pipeline/render.py` still works alone for the older plans with `graphics` (pin, chip); compose.py calls it for

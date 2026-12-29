@@ -96,9 +96,10 @@ def main(work, lang, out, preview=False):
         args += ["-i", g["file"]]
         fc += [f"[{n}:v]setpts=PTS-STARTPTS+{g['t']}/TB[g{n}]", f"[{last}][g{n}]overlay=eof_action={'repeat' if g['type'] == 'endcard' else 'pass'}[o{n}]"]; last = f"o{n}"; n += 1
     if preview: fc.append(f"[{last}]scale={W // 2}:{H // 2}[pv]"); last = "pv"
-    fc.append(f"[0:a]apad,afade=t=out:st={total - .3:.3f}:d=0.3[a]")
+    fc.append(f"[0:a]aresample=48000:async=1:first_pts=0,apad,afade=t=out:st={total - .3:.3f}:d=0.3[a]")
     subprocess.run(args + ["-filter_complex", ";".join(fc), "-map", f"[{last}]", "-map", "[a]", "-t", f"{total:.3f}", "-r", "30", "-c:v", "libx264",
         "-preset", "veryfast", "-crf", "25" if preview else "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", out], check=True)
+    import check_sync; check_sync.main(out)        # a gap in the sound puts phones out of lip sync
     ch = [g for g in items if g["type"] == "chapter"]
     if long and ch:
         k = motion.Kit(bdir, fmt, lang); rows = [(0, k.t(plan.get("intro_chapter", "Intro")))] if ch[0]["t"] > 0 else []

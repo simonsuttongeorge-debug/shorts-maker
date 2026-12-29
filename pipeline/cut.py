@@ -22,13 +22,14 @@ def main(src, edit_path, out):
         z = ed.get("punch", 1) if i % 2 else 1
         vf = ["-vf", f"crop=trunc(iw/{z}/2)*2:trunc(ih/{z}/2)*2:(iw-ow)/2:(ih-oh)*0.35,scale={ed['size'][0]}:{ed['size'][1]}"] if z != 1 else []
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{s:.3f}", "-i", src, "-t", f"{d:.3f}", *vf,
-                        "-af", f"afade=t=in:d=0.02,afade=t=out:st={max(d-0.03,0):.3f}:d=0.03",
+                        # sound padded and trimmed to exactly the picture length: any shortfall leaves a gap in the track, and phones then play the sound early
+                        "-af", f"aresample=48000:async=1:first_pts=0,afade=t=in:d=0.02,afade=t=out:st={max(d-0.03,0):.3f}:d=0.03,apad,atrim=end_sample={round(d * 30) * 1600}",
                         "-r", "30", "-frames:v", str(round(d * 30)), "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
                         "-c:a", "pcm_s16le", "-ar", "48000", f.replace(".mp4", ".mov")], check=True)
         lst.append(f"file '{os.path.abspath(f.replace('.mp4', '.mov'))}'")
     open(os.path.join(tmp, "list.txt"), "w").write("\n".join(lst) + "\n")
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", os.path.join(tmp, "list.txt"),
-                    "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000",
+                    "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000:async=1:first_pts=0",
                     "-c:a", "aac", "-b:a", "192k", os.path.join(out, "cut.mp4")], check=True)
     # remap words
     out_words, offset, seg_index = [], 0.0, []
