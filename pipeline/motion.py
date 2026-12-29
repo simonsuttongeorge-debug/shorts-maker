@@ -5,13 +5,13 @@ the seconds that have a graphic on screen. compose.py lays the clips over the fo
 
 Usage: python motion.py plan_items.json brand_dir long|short en|es out_dir
 Graphic types (text may be a string or {"en": ..., "es": ...}):
-  title    {title, sub}                       opening hook
+  title    {title, sub, size}                 opening hook ("size": px, optional)
   lower    {title, sub}                       name / role strap
   place    {title, sub}                       location with a pin
   callout  {title, icon}                      one key phrase
   stat     {value:"5,112", prefix, suffix, title, sub}   rolling number
   list     {title, items:[...], item_at:[secs from start]}  ticks on as each point is said
-  bars     {title, bars:[{label, value, show}]}   simple comparison
+  bars     {title, bars:[{label, value, show}]}   simple comparison (a negative value gets a grey bar)
   figures  {title, sub, rows:[{label, value, suffix}], item_at:[secs]}  a place and its numbers, each rolling in as it is said
   chapter  {number, title}                    full-screen section break (long form)
   cta      {title, sub, icon}                 subscribe / contact prompt
@@ -145,7 +145,7 @@ def build(k, g):
                  + head(k, title, hp, maxt) + sub(k, s, sp, maxt, "margin-top:6px") + "</div></div>")
         return card(k, inner, round(w), low, "28px 46px 28px 50px")
     if ty == "title":
-        px, maxw = (118, 1000) if wide else (130, 860)
+        px, maxw = (118, 1000) if wide else (130, 860); px = g.get("size", px)   # a smaller size keeps a long title on one line, clear of the face
         lines = k.wrap(t(g["title"]), px, maxw)
         inner = "".join(head(k, l, px, maxw) for l in lines) + sub(k, t(g.get("sub", "")), 40 if wide else 44, maxw, "margin-top:14px")
         w = max([k.width(l, k.fit(l, px, maxw), True) for l in lines] + [k.width(t(g.get("sub", "")), 44, False)]) * 1.03 + 120
@@ -183,13 +183,13 @@ def build(k, g):
         return card(k, head(k, t(g["title"]), hp, maxw) + sub(k, t(g.get("sub", "")), (30 if wide else 34) * big, maxw, "color:var(--text);opacity:.85") + rows,
                     bw, box, "38px 55px 34px 55px", split)
     if ty == "bars":
-        maxw = bw - pads; top = max(b["value"] for b in g["bars"]); rows = ""
+        maxw = bw - pads; top = max(abs(b["value"]) for b in g["bars"]) or 1; rows = ""
         lp, bh = [round(x * big) for x in ((32, 40) if wide else (38, 46))]
         for b in g["bars"]:
-            pc = max(0, 100 * b["value"] / top)
+            pc = 100 * abs(b["value"]) / top; fall = ";background:#9a9a9a" if b["value"] < 0 else ""   # falls are grey, so they never read as a rise
             rows += (f'<div class="bar" style="margin-top:26px"><div class="row" style="justify-content:space-between;font-family:Body;font-weight:700;font-size:{lp}px">'
                      f'<span>{esc(t(b["label"]))}</span><span style="color:var(--accent2)">{esc(b.get("show", b["value"]))}</span></div>'
-                     f'<div class="track" style="height:{bh}px;margin-top:8px"><div class="fill" style="width:{pc:.2f}%"></div></div></div>')
+                     f'<div class="track" style="height:{bh}px;margin-top:8px"><div class="fill" style="width:{pc:.2f}%{fall}"></div></div></div>')
         return card(k, head(k, t(g["title"]), (58 if wide else 68) * big, maxw) + rows, bw, box, "42px 55px 50px 55px", split)
     wipes = "".join(f'<div class="wipe" style="background:{c}"></div>' for c in k.m["wipe"])
     if ty == "wipe": return wipes
