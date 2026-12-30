@@ -33,3 +33,6 @@ html,body{background:transparent;overflow:hidden}
 .split{right:0;top:0;height:100%;display:flex;flex-direction:column;justify-content:center}
 .split .panel{border-radius:0 !important;opacity:1 !important}
 .split .edge{position:absolute;left:0;top:0;bottom:0;width:10px;background:var(--accent)}
+/* stack (shorts from horizontal footage): graphic on top, a wider shot of him below */
+.stack .panel{border-radius:0 !important;opacity:1 !important}
+.stack .edge{position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--accent)}

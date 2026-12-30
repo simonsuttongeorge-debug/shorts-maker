@@ -8,6 +8,8 @@ plan.json "motion": list of graphics (see motion.py). Timing for each one:
   list items: "item_at_word": [indexes] ticks each point on as it is said.
 Long form also reads: "captions" (default true), "broll" [{file, at|at_word, until|until_word, offset}],
   "face_x" (0-1, where the speaker sits, for split screens). It also writes captions .srt and chapters .txt for YouTube.
+Shorts from horizontal footage: run cut.py on the original horizontal clip and set plan.json "focus" (0-1, where he sits).
+  render.py then crops to vertical itself, and bars can use "layout": "stack" (graphic on top, wider shot below).
 Shorts keep render.py's captions, behind-the-head title and b-roll.
 """
 import json, os, subprocess, sys
@@ -69,7 +71,9 @@ def main(work, lang, out, preview=False):
     else:
         import render
         base = os.path.join(work, f"base_{lang}.mp4")
-        render.main(work, bdir, lang, base, preview, hold_end=True)
+        stacks = [(g["t"], g["t"] + g["dur"] + (9 if g.get("stay") else 0)) for g in gfx if g.get("layout") == "stack"]
+        if stacks and plan.get("focus") is None: sys.exit("stack layout needs horizontal footage in cut.mp4 and plan.json focus")
+        render.main(work, bdir, lang, base, preview, hold_end=True, stacks=stacks)
     args = ["ffmpeg", "-y", "-v", "error", "-i", base]; fc = []; n = 1
     if long:
         fc.append(f"[0:v]tpad=stop_mode=clone:stop_duration={ec['dur']},setsar=1[v0]"); last = "v0"
@@ -94,7 +98,7 @@ def main(work, lang, out, preview=False):
         fc.append(f"[0:v]scale={W}:{H},setsar=1[v0]"); last = "v0"
     for g in gfx:
         args += ["-i", g["file"]]
-        fc += [f"[{n}:v]setpts=PTS-STARTPTS+{g['t']}/TB[g{n}]", f"[{last}][g{n}]overlay=eof_action={'repeat' if g['type'] == 'endcard' else 'pass'}[o{n}]"]; last = f"o{n}"; n += 1
+        fc += [f"[{n}:v]setpts=PTS-STARTPTS+{g['t']}/TB[g{n}]", f"[{last}][g{n}]overlay=eof_action={'repeat' if g['type'] == 'endcard' or g.get('stay') else 'pass'}[o{n}]"]; last = f"o{n}"; n += 1
     if preview: fc.append(f"[{last}]scale={W // 2}:{H // 2}[pv]"); last = "pv"
     fc.append(f"[0:a]aresample=48000:async=1:first_pts=0,apad,afade=t=out:st={total - .3:.3f}:d=0.3[a]")
     subprocess.run(args + ["-filter_complex", ";".join(fc), "-map", f"[{last}]", "-map", "[a]", "-t", f"{total:.3f}", "-r", "30", "-c:v", "libx264",

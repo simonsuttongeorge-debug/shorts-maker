@@ -18,6 +18,8 @@ Graphic types (text may be a string or {"en": ..., "es": ...}):
   wipe     {}                                  brand colours sweep across to hide a cut between two recordings (centre it on the cut)
   endcard  {lines:[...], url}                 full-screen sign-off with logo
 stat, list, bars and figures also take "layout": "split" in long form (face on the left, graphic on the right).
+bars also takes "layout": "stack" in shorts made from horizontal footage (graphic on top, a wider shot of him below);
+start it about 0.4s before a caption so the move is over when the words appear, and use "stay": true to hold it into the end card.
 Any card takes "y": px from the top, to move it clear of a face; long-form cards take "side": left|right.
 """
 import hashlib, html, json, os, shutil, subprocess, sys
@@ -182,6 +184,18 @@ def build(k, g):
                      + "</div></div>")
         return card(k, head(k, t(g["title"]), hp, maxw) + sub(k, t(g.get("sub", "")), (30 if wide else 34) * big, maxw, "color:var(--text);opacity:.85") + rows,
                     bw, box, "38px 55px 34px 55px", split)
+    if g.get("layout") == "stack":
+        if ty != "bars" or wide: raise SystemExit("stack layout is for bars in shorts only")
+        top = max(abs(b["value"]) for b in g["bars"]) or 1; rows = ""; lw = max(k.width(t(b["label"]), 38, False) for b in g["bars"]) * 1.04
+        for b in g["bars"]:
+            fall = ";background:#9a9a9a" if b["value"] < 0 else ""
+            rows += (f'<div class="bar row" style="margin-top:26px;gap:26px;font-family:Body;font-weight:700;font-size:38px;height:52px">'
+                     f'<span style="flex:none;width:{lw:.0f}px">{esc(t(b["label"]))}</span><div class="track" style="flex:1;height:40px">'
+                     f'<div class="fill" style="width:{100 * abs(b["value"]) / top:.2f}%{fall}"></div></div>'
+                     f'<span style="flex:none;width:150px;text-align:right;font-size:44px;color:var(--accent2)">{esc(t(b.get("show", b["value"])))}</span></div>')
+        return ('<div class="card stack" style="left:0;top:0;width:1080px;height:617px"><div class="panel"></div>'
+                '<div class="edge"></div><div class="body" style="padding:112px 64px 0">'
+                + head(k, t(g["title"]), 68, 950) + sub(k, t(g.get("sub", "")), 34, 950, "color:var(--text);opacity:.85") + rows + "</div></div>")
     if ty == "bars":
         maxw = bw - pads; top = max(abs(b["value"]) for b in g["bars"]) or 1; rows = ""
         lp, bh = [round(x * big) for x in ((32, 40) if wide else (38, 46))]
@@ -215,6 +229,8 @@ gsap.set('.slab',{scaleX:0});
 if(full){
   gsap.set('.wipe',{xPercent:-130,skewX:st==='bold'?-12:0});
   tl.to('.wipe',{xPercent:0,duration:.6,ease:'power4.inOut',stagger:.09},0); t0=.55;
+}else if(G.stack){
+  tl.fromTo('.stack',{yPercent:-101},{yPercent:0,duration:.6,ease:'power3.inOut'},0); t0=.42;
 }else if(G.split){
   tl.fromTo('.split',{xPercent:100},{xPercent:0,duration:.6,ease:'power4.inOut'},0); t0=.42;
 }else{
@@ -249,6 +265,7 @@ q('.rule').forEach(e=>tl.fromTo(e,{scaleX:0},{scaleX:1,duration:.6,ease:'power3.
 if(G.type==='wipe')tl.to(q('.wipe').reverse(),{xPercent:130,duration:.5,ease:'power4.in',stagger:.05},D-.62);
 else if(G.type==='chapter'){tl.to('.full',{opacity:0,y:-40,duration:.25,ease:'power2.in'},D-.6);
   tl.to(q('.wipe').reverse(),{xPercent:130,duration:.5,ease:'power4.in',stagger:.05},D-.62);}
+else if(G.stack){if(!G.stay)tl.to('.stack',{yPercent:-101,duration:.6,ease:'power3.inOut'},D-.6);}
 else if(G.split){tl.to('.split',{xPercent:100,duration:.6,ease:'power4.inOut'},D-.6);}
 else if(!full){
   if(st==='luxe')tl.to('.card',{opacity:0,duration:.35,ease:'power2.in'},D-.37);
@@ -267,7 +284,7 @@ def write(k, g, d):
     shutil.copy(os.path.join(ROOT, "node_modules", "gsap", "dist", "gsap.min.js"), os.path.join(d, "gsap.min.js"))
     shutil.copy(os.path.join(ROOT, "motion", "style.css"), os.path.join(d, "style.css"))
     if g["type"] == "endcard" and k.logo(): shutil.copy(k.logo(), os.path.join(d, "logo.png"))
-    data = {"type": g["type"], "dur": g["dur"], "style": m["style"], "item_at": g.get("item_at"), "split": g.get("layout") == "split"}
+    data = {"type": g["type"], "dur": g["dur"], "style": m["style"], "item_at": g.get("item_at"), "split": g.get("layout") == "split", "stack": g.get("layout") == "stack", "stay": g.get("stay", False)}
     page = f"""<!doctype html><html><head><meta charset="utf-8"><title>{g['type']}</title><link rel="stylesheet" href="style.css"><style>
 @font-face{{font-family:Head;src:url(fonts/head.ttf);font-weight:100 900}}@font-face{{font-family:Body;src:url(fonts/body.ttf);font-weight:100 900}}
 :root{{--panel:{gc['panel_color'] if m['style'] != 'luxe' else m['bg']};--accent:{gc['accent_color']};--accent2:{sc};--text:{gc['text_color']};--hw:{m['head_weight']};--r:38px;--r2:{'99px' if m['style'] == 'coastal' else '0'}}}

@@ -64,7 +64,23 @@ def build_captions(tl, plan, lang):
         out.append({"start": start, "end": end, "words": c})
     return out
 
-def draw_caption(img, k, cap, t, brand):
+STACK_Y, STACK_CAP = 617, 762      # stacked graphics (horizontal footage only): panel height, and caption centre just below it
+
+def stack_amount(t, stacks):
+    """0 = tight full-height crop, 1 = footage pulled back under the graphic. Same easing as the panel in motion.py."""
+    def e(u):
+        u = min(max(u, 0), 1); return 8 * u ** 4 if u < .5 else 1 - (-2 * u + 2) ** 4 / 2
+    return max([0.0] + [min(e((t - a) / .6), e((b - t) / .6)) for a, b in stacks])
+
+def reframe(src, W, H, focus, p, zoom, k):
+    """Vertical frame from horizontal footage; p moves from the tight crop to the wider framing under a panel."""
+    sh, sw = src.shape[:2]; z = 1 + (zoom - 1) * (1 - p)
+    s = ((1 - p) * H + p * (H - STACK_Y * k)) / sh * z
+    y0 = p * STACK_Y * k - (1 - p) * (z - 1) * H * 0.35
+    x0 = min(0, max(W - sw * s, W / 2 - focus * sw * s))
+    return cv2.warpAffine(src, np.float32([[s, 0, x0], [0, s, y0]]), (W, H), flags=cv2.INTER_CUBIC if s > 1 else cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)
+
+def draw_caption(img, k, cap, t, brand, yc=1400):
     cfg = brand["captions"]
     f = font(cfg["font"], 92 * k, 900)
     d = ImageDraw.Draw(img)
@@ -76,8 +92,11 @@ def draw_caption(img, k, cap, t, brand):
     lines = [list(range(len(words)))]
     if total > maxw and len(words) > 1:
         lines = [list(range(len(words) - 1)), [len(words) - 1]]
+    widest = max(sum(widths[i] for i in l) + space * (len(l) - 1) for l in lines)
+    if widest > 940 * k:                # long words: shrink the line so it never runs off the frame
+        q = 940 * k / widest; f = font(cfg["font"], 92 * k * q, 900); widths = [w * q for w in widths]; space *= q
     pop = ease_back((t - cap["start"]) / 0.12)
-    yc = 1400 * k
+    yc = yc * k
     lh = 110 * k
     for li, line in enumerate(lines):
         lw = sum(widths[i] for i in line) + space * (len(line) - 1)
@@ -222,7 +241,7 @@ def endcard(last_rgb, k, ec, brand, lang, brand_dir, t_rel):
         img = Image.blend(Image.fromarray(last_rgb).convert("RGBA"), img, a)
     return img
 
-def main(work, brand_dir, lang, out, preview=False, hold_end=False):
+def main(work, brand_dir, lang, out, preview=False, hold_end=False, stacks=None):
     """hold_end: freeze the last frame instead of drawing the end card (compose.py lays the animated one on top)."""
     tl = json.load(open(os.path.join(work, "timeline.json")))
     plan = json.load(open(os.path.join(work, "plan.json")))
@@ -244,7 +263,9 @@ def main(work, brand_dir, lang, out, preview=False, hold_end=False):
     seg = None
     if title.get("behind_head", True):
         from seg import Seg; seg = Seg()
-    rd = subprocess.Popen(["ffmpeg", "-v", "error", "-i", os.path.join(work, "cut.mp4"), "-vf", f"scale={W}:{H}",
+    # "focus" (0-1, where he sits across the frame): cut.mp4 is horizontal and is cropped here, straight from the full picture
+    focus = plan.get("focus"); RW, RH = (1920, 1080) if focus is not None else (W, H)
+    rd = subprocess.Popen(["ffmpeg", "-v", "error", "-i", os.path.join(work, "cut.mp4"), "-vf", f"scale={RW}:{RH}",
                            "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
     wr = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps),
                            "-i", "-", "-i", os.path.join(work, "cut.mp4"), "-map", "0:v", "-map", "1:a",
@@ -259,14 +280,16 @@ def main(work, brand_dir, lang, out, preview=False, hold_end=False):
         brolls.append({**b, "t0": t0, "t1": min(t1, dur), "proc": None})
     n = 0; last = None; prev_mask = None
     while True:
-        buf = rd.stdout.read(W * H * 3)
+        buf = rd.stdout.read(RW * RH * 3)
         t = n / fps
-        if len(buf) < W * H * 3:
+        if len(buf) < RW * RH * 3:
             break
-        fr = np.frombuffer(buf, np.uint8).reshape(H, W, 3)
+        fr = np.frombuffer(buf, np.uint8).reshape(RH, RW, 3)
         si = next((i for i, (a, b) in enumerate(segs) if a <= t < b), len(segs) - 1)
         z = zooms[si]
-        if z != 1.0:
+        p = stack_amount(t, stacks or [])
+        if focus is not None: fr = reframe(fr, W, H, focus, p, z, k)
+        elif z != 1.0:
             cw, ch = int(W / z), int(H / z); x0 = (W - cw) // 2; y0 = int((H - ch) * 0.35)
             fr = cv2.resize(fr[y0:y0 + ch, x0:x0 + cw], (W, H), interpolation=cv2.INTER_LINEAR)
         for b in brolls:
@@ -287,7 +310,7 @@ def main(work, brand_dir, lang, out, preview=False, hold_end=False):
         for g in gfx:
             if g["t0"] <= t < g["t1"]: draw_graphic(img, k, g, t, brand, lang)
         for c in caps:
-            if c["start"] <= t < c["end"]: draw_caption(img, k, c, t, brand); break
+            if c["start"] <= t < c["end"]: draw_caption(img, k, c, t, brand, STACK_CAP if stack_amount(c['start'] + .3, stacks or []) > .5 else 1400 + p * (STACK_Y - 1400 * STACK_Y / 1920)); break   # low captions move with his chin
         wr.stdin.write(img.convert("RGB").tobytes()); n += 1
     # end card
     for j in range(int(ec["dur"] * fps)):
