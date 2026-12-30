@@ -74,9 +74,9 @@ def stack_amount(t, stacks):
 
 def reframe(src, W, H, focus, p, zoom, k):
     """Vertical frame from horizontal footage; p moves from the tight crop to the wider framing under a panel."""
-    sh, sw = src.shape[:2]; z = 1 + (zoom - 1) * (1 - p)
-    s = ((1 - p) * H + p * (H - STACK_Y * k)) / sh * z
-    y0 = p * STACK_Y * k - (1 - p) * (z - 1) * H * 0.35
+    sh, sw = src.shape[:2]; z = zoom; a = 0.35 * (1 - p) + 0.22 * p      # zoom about the face when tight, about the top of the head when stacked
+    h = (1 - p) * H + p * (H - STACK_Y * k); s = h / sh * z
+    y0 = p * STACK_Y * k - (z - 1) * h * a
     x0 = min(0, max(W - sw * s, W / 2 - focus * sw * s))
     return cv2.warpAffine(src, np.float32([[s, 0, x0], [0, s, y0]]), (W, H), flags=cv2.INTER_CUBIC if s > 1 else cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)
 
@@ -192,7 +192,8 @@ def draw_title(frame_rgb, k, title, t, brand, lang, seg, prev_mask):
     bw = d.textlength(big, font=fb)
     if bw > 1000 * k:
         fb = font(tc["font"], 330 * k * 1000 * k / bw, 700); bw = d.textlength(big, font=fb)
-    fs = font("Montserrat", 70 * k, 900)
+    fs = font("Montserrat", 70 * k, 900); q = d.textlength(small, font=fs) / (960 * k)
+    if q > 1: fs = font("Montserrat", 70 * k / q, 900)
     sw = d.textlength(small, font=fs)
     sc = 0.85 + 0.15 * ease_back(t / 0.35)
     # big word sits behind the head; small line above it in brand colour
@@ -200,7 +201,7 @@ def draw_title(frame_rgb, k, title, t, brand, lang, seg, prev_mask):
     rows = np.where(col > 0.5)[0]
     head_top = rows[0] if len(rows) else title.get("top_y", 330) * k
     bb = d.textbbox((0, 0), big, font=fb); cap_h = bb[3] - bb[1]
-    if title.get("_yb") is None: title["_yb"] = max(190 * k, head_top + 0.5 * cap_h - bb[3])
+    if title.get("_yb") is None: title["_yb"] = max(190 * k, head_top + title.get("overlap", 0.5) * cap_h - bb[3])
     yb = title["_yb"]
     shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ds = ImageDraw.Draw(shadow)
     ds.text(((W - bw) / 2 + 8 * k, yb + 10 * k), big, font=fb, fill=(0, 0, 0, 150))

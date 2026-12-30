@@ -11,7 +11,7 @@ Graphic types (text may be a string or {"en": ..., "es": ...}):
   callout  {title, icon}                      one key phrase
   stat     {value:"5,112", prefix, suffix, title, sub}   rolling number
   list     {title, items:[...], item_at:[secs from start]}  ticks on as each point is said
-  bars     {title, bars:[{label, value, show}]}   simple comparison (a negative value gets a grey bar)
+  bars     {title, bars:[{label, value, show}], item_at:[secs, optional]}   simple comparison (a negative value gets a grey bar)
   figures  {title, sub, rows:[{label, value, suffix}], item_at:[secs]}  a place and its numbers, each rolling in as it is said
   chapter  {number, title}                    full-screen section break (long form)
   cta      {title, sub, icon}                 subscribe / contact prompt
@@ -186,13 +186,13 @@ def build(k, g):
                     bw, box, "38px 55px 34px 55px", split)
     if g.get("layout") == "stack":
         if ty != "bars" or wide: raise SystemExit("stack layout is for bars in shorts only")
-        top = max(abs(b["value"]) for b in g["bars"]) or 1; rows = ""; lw = max(k.width(t(b["label"]), 38, False) for b in g["bars"]) * 1.04
+        top = max(abs(b["value"]) for b in g["bars"]) or 1; rows = ""; lw, vw = [max(k.width(t(x), px, False) for x in xs) * 1.06 for px, xs in ((38, [b["label"] for b in g["bars"]]), (44, [str(t(b.get("show", b["value"]))) for b in g["bars"]]))]
         for b in g["bars"]:
             fall = ";background:#9a9a9a" if b["value"] < 0 else ""
             rows += (f'<div class="bar row" style="margin-top:26px;gap:26px;font-family:Body;font-weight:700;font-size:38px;height:52px">'
                      f'<span style="flex:none;width:{lw:.0f}px">{esc(t(b["label"]))}</span><div class="track" style="flex:1;height:40px">'
                      f'<div class="fill" style="width:{100 * abs(b["value"]) / top:.2f}%{fall}"></div></div>'
-                     f'<span style="flex:none;width:150px;text-align:right;font-size:44px;color:var(--accent2)">{esc(t(b.get("show", b["value"])))}</span></div>')
+                     f'<span style="flex:none;width:{vw:.0f}px;text-align:right;font-size:44px;color:var(--accent2)">{esc(t(b.get("show", b["value"])))}</span></div>')
         return ('<div class="card stack" style="left:0;top:0;width:1080px;height:617px"><div class="panel"></div>'
                 '<div class="edge"></div><div class="body" style="padding:112px 64px 0">'
                 + head(k, t(g["title"]), 68, 950) + sub(k, t(g.get("sub", "")), 34, 950, "color:var(--text);opacity:.85") + rows + "</div></div>")
@@ -259,8 +259,9 @@ q('.item').forEach((e,i)=>{const at=Math.max(t0+.2,(G.item_at||[])[i]??t0+.35+i*
   tl.fromTo(e,{opacity:0,x:-50},{opacity:1,x:0,duration:.45,ease:E},at);
   e.querySelectorAll('.roll').forEach((r,j)=>tl.fromTo(r,{y:0},{y:(-1.15*+r.dataset.n)+'em',duration:1+j*.12,ease:'power3.out'},at));
   if(e.querySelector('.ico'))tl.fromTo(e.querySelector('.ico'),{scale:0},{scale:1,duration:.45,ease:'back.out(2.4)'},at+.08);});
-q('.bar').forEach((e,i)=>{tl.fromTo(e,{opacity:0},{opacity:1,duration:.25},t0+.2+i*.18);
-  tl.fromTo(e.querySelector('.fill'),{scaleX:0},{scaleX:1,duration:.9,ease:'power3.out'},t0+.25+i*.18);});
+q('.bar').forEach((e,i)=>{const at=G.type==='bars'&&G.item_at?Math.max(t0+.2,G.item_at[i]):t0+.2+i*.18;
+  tl.fromTo(e,{opacity:0},{opacity:1,duration:.25},at);
+  tl.fromTo(e.querySelector('.fill'),{scaleX:0},{scaleX:1,duration:.9,ease:'power3.out'},at+.05);});
 q('.rule').forEach(e=>tl.fromTo(e,{scaleX:0},{scaleX:1,duration:.6,ease:'power3.out'},t0+.25));
 if(G.type==='wipe')tl.to(q('.wipe').reverse(),{xPercent:130,duration:.5,ease:'power4.in',stagger:.05},D-.62);
 else if(G.type==='chapter'){tl.to('.full',{opacity:0,y:-40,duration:.25,ease:'power2.in'},D-.6);
